@@ -21,3 +21,24 @@ spec:
         ports:
         - containerPort: 8080
           protocol: TCP
+        env:
+        - name: OIDC_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: fruits-api-oidc-secret
+              key: oidc-client-secret
+        - name: OIDC_AUTH_SERVER_URL
+          valueFrom:
+            secretKeyRef:
+              name: fruits-api-oidc-secret
+              key: oidc-auth-server-url
+        - name: OIDC_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: fruits-api-oidc-secret
+              key: oidc-client-id
+        - name: OIDC_TLS_VERIFICATION
+          valueFrom:
+            secretKeyRef:
+              name: fruits-api-oidc-secret
+              key: oidc-tls-verification

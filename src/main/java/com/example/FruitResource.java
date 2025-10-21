@@ -1,12 +1,20 @@
 package com.example;
 
-import jakarta.annotation.security.RolesAllowed;
-import jakarta.ws.rs.*;
-import jakarta.ws.rs.core.MediaType;
-import java.util.*;
+import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-@Path("/fruits")
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+
+@Path("/")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 public class FruitResource {
@@ -23,7 +31,7 @@ public class FruitResource {
 
     // Public endpoint (no token required)
     @GET
-    @Path("/public")
+    @Path("/")
     public List<Fruit> listPublic() {
         return fruits;
     }
@@ -31,6 +39,7 @@ public class FruitResource {
     // Protected endpoint: needs JWT with "user" role
     @GET
     @RolesAllowed("user")
+    @Path("/secure")
     public List<Fruit> listSecure() {
         return fruits;
     }

@@ -1,67 +1,91 @@
 # fruits-api
 
-This project uses Quarkus, the Supersonic Subatomic Java Framework.
 
-If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
+## How to build
 
-## Running the application in dev mode
-
-You can run your application in dev mode that enables live coding using:
-
-```shell script
-./mvnw compile quarkus:dev
+```
+oc login
+export OCP_TOKEN=$(oc whoami -t)
+podman login -u openshift -p $OCP_TOKEN default-route-openshift-image-registry.apps.openshift.daytwo.cloud
 ```
 
-> **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.
+```
+echo "Building the application..."
+./mvnw clean package
 
-## Packaging and running the application
+echo "Building the container image..."
+podman build -t fruits-api -f src/main/docker/Dockerfile.jvm .
 
-The application can be packaged using:
+echo "Tagging the container image..."
+podman tag fruits-api default-route-openshift-image-registry.apps.openshift.daytwo.cloud/fruits-api/fruits-api:latest
 
-```shell script
-./mvnw package
+echo "Pushing the container image to the registry..."
+podman push fruits-api default-route-openshift-image-registry.apps.openshift.daytwo.cloud/fruits-api/fruits-api:latest
+
+echo "Applying the manifests..."
+oc new-project fruits-api
+oc apply -k src/manifests
 ```
 
-It produces the `quarkus-run.jar` file in the `target/quarkus-app/` directory.
-Be aware that it’s not an _über-jar_ as the dependencies are copied into the `target/quarkus-app/lib/` directory.
+## Howe to test
+Environment variables to test:
 
-The application is now runnable using `java -jar target/quarkus-app/quarkus-run.jar`.
-
-If you want to build an _über-jar_, execute the following command:
-
-```shell script
-./mvnw package -Dquarkus.package.jar.type=uber-jar
+```
+export KEYCLOAK_HOSTNAME=sso.apps.openshift.daytwo.cloud
+export REALM=fruits
+export CLIENT_ID=fruits-api
+export CLIENT_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+export USER=xxxxxxx
+export PASSWORD=xxxxxxx
+export KEYCLOAK_ENDPOINT=https://${KEYCLOAK_HOSTNAME}/realms/${REALM}/protocol/openid-connect/token
 ```
 
-The application, packaged as an _über-jar_, is now runnable using `java -jar target/*-runner.jar`.
+User should have "user" and "admin" Roles on Keycloak.
 
-## Creating a native executable
+3scale config:
 
-You can create a native executable using:
-
-```shell script
-./mvnw package -Dnative
+```
+export API_URL=https://fruits-api-fruits-api.apps.openshift.daytwo.cloud
+export 3SCALE_API_URL=https://fruits-api-3scale-apicast-staging.apps.openshift.daytwo.cloud/fruits
 ```
 
-Or, if you don't have GraalVM installed, you can run the native executable build in a container using:
+Login with a Keycloak user to get a token:
 
-```shell script
-./mvnw package -Dnative -Dquarkus.native.container-build=true
+```
+export TOKEN=$(curl -sk \
+    -X POST ${KEYCLOAK_ENDPOINT} \
+    -u "${CLIENT_ID}:${CLIENT_SECRET}" \
+    -H "Content-Type: application/x-www-form-urlencoded" \
+    -d "username=${USER}&password=${PASSWORD}&grant_type=password" | jq --raw-output '.access_token')
 ```
 
-You can then execute your native executable with: `./target/fruits-api-1.0.0-SNAPSHOT-runner`
+Test without 3scale:
 
-If you want to learn more about building native executables, please consult <https://quarkus.io/guides/maven-tooling>.
+```
+GET:
+curl -sk ${API_URL} | jq
 
-## Related Guides
+GET WITH TOKEN:
+curl -sk -H "Authorization: Bearer $TOKEN" ${API_URL}/secure | jq
 
-- REST Jackson ([guide](https://quarkus.io/guides/rest#json-serialisation)): Jackson serialization support for Quarkus REST. This extension is not compatible with the quarkus-resteasy extension, or any of the extensions that depend on it
-- OpenID Connect ([guide](https://quarkus.io/guides/security-openid-connect)): Verify Bearer access tokens and authenticate users with Authorization Code Flow
+POST:
+curl -sk ${API_URL} \
+     -X POST \
+     -H "Authorization: Bearer $TOKEN" \
+     -H "Content-Type: application/json" \
+     -d '{"name":"ORANGE","color":"orange"}'
+```
 
-## Provided Code
+Test with 3scale:
 
-### REST
+```
+GET:
+curl -sk "${3SCALE_API_URL}?user_key=${API_KEY}" | jq
 
-Easily start your REST Web Services
-
-[Related guide section...](https://quarkus.io/guides/getting-started-reactive#reactive-jax-rs-resources)
+POST:
+curl -sk ${3SCALE_API_URL}?user_key=${API_KEY} \
+     -X POST \
+     -H "Authorization: Bearer $TOKEN" \
+     -H "Content-Type: application/json" \
+     -d '{"name":"PEAR","color":"green"}' | jq
+```

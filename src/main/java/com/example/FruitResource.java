@@ -1,0 +1,53 @@
+package com.example;
+
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.*;
+import jakarta.ws.rs.core.MediaType;
+import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+@Path("/fruits")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+public class FruitResource {
+
+    private static final List<Fruit> fruits = new CopyOnWriteArrayList<>(
+            Arrays.asList(
+                    new Fruit("apple", "red"),
+                    new Fruit("banana", "yellow"),
+                    new Fruit("cherry", "red"),
+                    new Fruit("orange", "orange"),
+                    new Fruit("pineapple", "brown"),
+                    new Fruit("strawberry", "red"),
+                    new Fruit("watermelon", "green")));
+
+    // Public endpoint (no token required)
+    @GET
+    @Path("/public")
+    public List<Fruit> listPublic() {
+        return fruits;
+    }
+
+    // Protected endpoint: needs JWT with "user" role
+    @GET
+    @RolesAllowed("user")
+    public List<Fruit> listSecure() {
+        return fruits;
+    }
+
+    // Add fruit (needs "admin" role)
+    @POST
+    @RolesAllowed("admin")
+    public Fruit add(Fruit fruit) {
+        fruits.add(fruit);
+        return fruit;
+    }
+
+    // Delete fruit (needs "admin" role)
+    @DELETE
+    @Path("/{name}")
+    @RolesAllowed("admin")
+    public void delete(@PathParam("name") String name) {
+        fruits.removeIf(f -> f.name.equalsIgnoreCase(name));
+    }
+}

@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    image.openshift.io/triggers: '[{"from":{"kind":"ImageStreamTag","name":"fruits-api:latest","namespace":"fruits-api"},"fieldPath":"spec.template.spec.containers[?(@.name==\"fruits-api\")].image","paused":false}]'
+  name: fruits-api
+  namespace: fruits-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fruits-api
+  template:
+    metadata:
+      labels:
+        app: fruits-api
+    spec:
+      containers:
+      - name: fruits-api
+        image: image-registry.openshift-image-registry.svc:5000/fruits-api/fruits-api:latest
+        ports:
+        - containerPort: 8080
+          protocol: TCP

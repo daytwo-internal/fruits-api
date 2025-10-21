@@ -1,0 +1,13 @@
+kind: Service
+apiVersion: v1
+metadata:
+  name: fruits-api
+  namespace: fruits-api
+spec:
+  type: ClusterIP
+  selector:
+    app: fruits-api
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
